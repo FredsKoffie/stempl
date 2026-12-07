@@ -96,8 +96,8 @@ async function ensureClass(biz, publicUrl) {
       const made = await api('POST', '/loyaltyClass', classBody(biz, publicUrl));
       if (!made.ok) throw new Error(JSON.stringify(made.body));
     } else if (got.ok) {
-      const { reviewStatus, ...rest } = classBody(biz, publicUrl);
-      const r = await api('PATCH', `/loyaltyClass/${classId(biz)}`, rest);
+      // Google requires UNDER_REVIEW on every update of an approved class; it is approved again automatically.
+      const r = await api('PATCH', `/loyaltyClass/${classId(biz)}`, classBody(biz, publicUrl));
       if (!r.ok) throw new Error(JSON.stringify(r.body));
     } else throw new Error(JSON.stringify(got.body));
     classStatus.set(biz.slug, 'ready');
