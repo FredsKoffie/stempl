@@ -171,6 +171,7 @@ async function saveBusiness(req, res) {
   if (!existing && !images['source.png']) return err('Kies een logo.');
 
   const settings = {
+    ...(existing ? existing.settings : {}),   // keeps hidden settings such as googleClassSuffix
     language: d.language === 'en' ? 'en' : 'nl',
     stampsForReward: n,
     rewardText: String(d.rewardText || '').trim().slice(0, 40) || 'Gratis koffie',
@@ -244,6 +245,18 @@ async function handle(req, res) {
       const biz = db.getBusiness(parts[2]);
       if (!biz) return notFound(res, 'Deze zaak bestaat niet.');
       if (parts.length === 3) return send(res, 200, pages.adminBizForm(biz, { googleStatus: google.enabled() ? google.classStatus(biz.slug) : 'Google Wallet staat uit' }));
+      if (parts[3] === 'import' && req.method === 'GET') return send(res, 200, pages.adminImportPage(biz, {}));
+      if (parts[3] === 'import' && req.method === 'POST') {
+        let data;
+        try { data = JSON.parse(await readBody(req, 20 * 1024 * 1024)); } catch { return json(res, 400, { error: 'Dit bestand kon niet worden gelezen.' }); }
+        if (!data || data.format !== 'freds-stempelkaart-export' || !Array.isArray(data.cards)) return json(res, 400, { error: 'Dit is geen export van de oude stempelkaart.' });
+        if (data.googleClass && !biz.settings.googleClassSuffix) db.updateBusiness(biz.id, { settings: { ...biz.settings, googleClassSuffix: String(data.googleClass).replace(/[^A-Za-z0-9_]/g, '') } });
+        const r = db.importCards(biz.id, data);
+        const fresh = db.getBusinessById(biz.id);
+        console.log(`Import ${biz.slug}:`, r);
+        syncBusiness(fresh).catch((e) => console.warn('sync', e.message));
+        return json(res, 200, { ok: true, redirect: `/admin?ok=${encodeURIComponent(`Import ${fresh.name}: ${r.cards} kaarten, ${r.events} gebeurtenissen en ${r.regs} iPhone-koppelingen overgezet${r.skipped ? ` (${r.skipped} stonden er al)` : ''}. Alle kaarten worden nu bijgewerkt.`)}` });
+      }
       if (parts[3] === 'nieuwe-code' && req.method === 'POST') { const b = db.newOwnerCode(biz.id); return redirect(res, `/admin?ok=${encodeURIComponent(`Nieuwe eigenaarscode voor ${b.name}: ${b.owner_code}`)}`); }
     }
     return notFound(res);

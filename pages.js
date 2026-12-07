@@ -307,6 +307,7 @@ ${biz ? `<h2>Gegevens</h2><ul class="list">
 <li><span>Eigenaarscode</span><span><code>${esc(biz.owner_code)}</code></span></li>
 <li><span>Google Wallet-kaartontwerp</span><span>${esc(googleStatus || '')}</span></li>
 <li><span>Aangemaakt</span><span>${fmt(biz.created_at)}</span></li></ul>
+<a class="btn ghost inline" href="/admin/b/${biz.slug}/import">Kaarten importeren uit oude stempelkaart</a>
 <form method="post" action="/admin/b/${biz.slug}/nieuwe-code" onsubmit="return confirm('Nieuwe eigenaarscode maken? De oude werkt dan niet meer.')"><button class="btn ghost inline">Nieuwe eigenaarscode maken</button></form>` : ''}
 <script>${IMAGE_JS}
 window.STEMPL = { existing: ${biz ? `'/img/${biz.slug}/source.png?v=${biz.updated_at}'` : 'null'} };
@@ -448,6 +449,28 @@ const IMAGE_JS = String.raw`
 })();
 `;
 
+function adminImportPage(biz) {
+  return layout(`Importeren · ${biz.name}`, `
+<div class="top"><a href="/admin/b/${biz.slug}">← Terug</a></div>
+<h1>Kaarten importeren</h1>
+<p>Kies het exportbestand van de oude stempelkaart (<code>kaarten-export.json</code>). Alle kaarten, stempels en iPhone-koppelingen komen in <b>${esc(biz.name)}</b>. Klanten houden hun kaart en stempels.</p>
+<div id="err"></div>
+<input id="file" type="file" accept=".json,application/json">
+<button class="btn primary" id="go">Importeren</button>
+<p class="small" id="progress"></p>
+<script>
+document.getElementById('go').onclick = function () {
+  var f = document.getElementById('file').files[0], btn = this, err = document.getElementById('err');
+  if (!f) { err.innerHTML = '<div class="flash err">Kies eerst het bestand.</div>'; return; }
+  btn.disabled = true; document.getElementById('progress').textContent = 'Bezig…';
+  f.text().then(function (t) { return fetch('/admin/b/${biz.slug}/import', { method: 'POST', headers: { 'content-type': 'application/json' }, body: t }); })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (j.ok) location.href = j.redirect; else { err.innerHTML = '<div class="flash err"></div>'; err.firstChild.textContent = j.error; btn.disabled = false; document.getElementById('progress').textContent = ''; } })
+    .catch(function () { err.innerHTML = '<div class="flash err">Er ging iets mis. Probeer het opnieuw.</div>'; btn.disabled = false; });
+};
+</script>`);
+}
+
 function landingPage() {
   return layout('Stempl · digitale stempelkaart', `
 <h1>Stempl</h1>
@@ -457,4 +480,4 @@ function landingPage() {
 
 function errorPage(msg) { return layout('Stempl', `<h1>Oeps</h1><p>${esc(msg)}</p><p><a href="/">Naar de beginpagina</a></p>`); }
 
-module.exports = { joinPage, customerCardPage, privacyPage, staffLoginPage, staffHome, staffCardPage, ownerLoginPage, ownerDashboard, adminLoginPage, adminHome, adminBizForm, landingPage, errorPage };
+module.exports = { adminImportPage, joinPage, customerCardPage, privacyPage, staffLoginPage, staffHome, staffCardPage, ownerLoginPage, ownerDashboard, adminLoginPage, adminHome, adminBizForm, landingPage, errorPage };

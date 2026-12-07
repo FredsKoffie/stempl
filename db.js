@@ -256,7 +256,33 @@ function listBackups() {
 }
 const backupPath = (name) => (/^stempl-\d{4}-\d\d-\d\d\.db$/.test(name) ? path.join(BACKUPS, name) : null);
 
+// Import cards from the old single-shop stamp card (same card ids and tokens, so phones keep working).
+function importCards(bizId, data) {
+  const insCard = db.prepare('INSERT OR IGNORE INTO cards (id, business_id, short_code, name, platform, stamps, rewards_redeemed, auth_token, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+  const insEv = db.prepare('INSERT INTO events (business_id, card_id, type, amount, undone, at) VALUES (?, ?, ?, ?, ?, ?)');
+  const insReg = db.prepare('INSERT OR IGNORE INTO apple_regs (device_id, serial, push_token, created_at) VALUES (?, ?, ?, ?)');
+  const taken = new Set(db.prepare('SELECT short_code FROM cards WHERE business_id = ?').all(bizId).map((r) => r.short_code));
+  let cards = 0, skipped = 0, events = 0, regs = 0;
+  db.exec('BEGIN');
+  try {
+    const added = new Set();
+    for (const c of data.cards || []) {
+      if (q.getCard.get(c.id)) { skipped++; continue; }
+      let code = c.short_code;
+      while (taken.has(code)) code = randomCode(6);
+      taken.add(code);
+      insCard.run(c.id, bizId, code, c.name || null, c.platform || null, c.stamps | 0, c.rewards_redeemed | 0, c.auth_token, c.created_at | 0, now());
+      added.add(c.id); cards++;
+    }
+    for (const e of data.events || []) if (added.has(e.card_id)) { insEv.run(bizId, e.card_id, e.type, e.amount | 0, e.undone | 0, e.at | 0); events++; }
+    for (const r of data.apple_regs || []) if (added.has(r.serial)) { insReg.run(r.device_id, r.serial, r.push_token, r.created_at | 0); regs++; }
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  return { cards, skipped, events, regs };
+}
+
 module.exports = {
+  importCards,
   db, now, cleanCode, randomCode,
   // businesses
   getBusiness: (slug) => parseBiz(qb.bySlug.get(String(slug || '').toLowerCase())),

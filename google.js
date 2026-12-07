@@ -49,7 +49,7 @@ async function api(method, p, body) {
 }
 
 // One Google "class" (card design) per business, one "object" per customer card.
-const classId = (biz) => `${issuer}.stempl_${biz.slug.replace(/[^A-Za-z0-9_]/g, '_')}`;
+const classId = (biz) => `${issuer}.${biz.settings.googleClassSuffix || 'stempl_' + biz.slug.replace(/[^A-Za-z0-9_]/g, '_')}`;
 const objectId = (card) => `${issuer}.card_${card.id.replace(/[^A-Za-z0-9_-]/g, '_')}`;
 const img = (publicUrl, biz, name) => `${publicUrl}/img/${biz.slug}/${name}?v=${biz.updated_at}`;
 
