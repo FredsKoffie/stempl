@@ -13,6 +13,7 @@ const ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || '').trim();
 const SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const SECURE = PUBLIC_URL.startsWith('https://');
 const DAY = 86400e3;
+const APP_ICON_PNG = require('node:fs').readFileSync(require('node:path').join(__dirname, 'app-icon.png'));
 
 /* ---------- helpers ---------- */
 function send(res, status, body, headers = {}) {
@@ -199,7 +200,12 @@ async function handle(req, res) {
   const status = () => ({ apple: apple.status(), google: google.status() });
 
   if (p === '/health') return send(res, 200, 'ok', { 'content-type': 'text/plain' });
-  if (p === '/') return send(res, 200, pages.salesPage({ sent: url.searchParams.has('bedankt'), demo: db.getBusiness('demo') || db.getBusiness('freds-koffie') }));
+  if (p === '/favicon.svg' || p === '/logo.svg' || p === '/logo-wit.svg') {
+    const brand = require('./brand');
+    return send(res, 200, { '/favicon.svg': brand.icon, '/logo.svg': brand.logo, '/logo-wit.svg': brand.white }[p], { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' });
+  }
+  if (p === '/app-icon.png' || p === '/favicon.ico') return send(res, 200, APP_ICON_PNG, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' });
+  if (p === '/') return send(res, 200, pages.salesPage({ sent: url.searchParams.has('bedankt'), demo: db.getBusiness('demo') || db.getBusiness('freds-koffie'), publicUrl: PUBLIC_URL }));
   if (p === '/aanvraag' && req.method === 'POST') {
     const key = 'lead|' + ipOf(req);
     if (tooMany(key)) return redirect(res, '/?bedankt=1#contact');

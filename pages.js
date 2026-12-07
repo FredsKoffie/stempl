@@ -49,7 +49,7 @@ function layout(title, body, { lang = 'nl', wide = false, icon = '' } = {}) {
   return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111214"><meta name="robots" content="noindex">
-<title>${esc(title)}</title>${icon ? `<link rel="icon" href="${icon}"><link rel="apple-touch-icon" href="${icon}">` : ''}
+<title>${esc(title)}</title><link rel="icon" href="${icon || '/favicon.svg'}"><link rel="apple-touch-icon" href="${icon || '/app-icon.png'}">
 <style>:root{--bg:#111214;--fg:#F2F0EC;--muted:#A8A39C;--line:#2E2F33;--accent:#F0A35E;--pass:#1E1F23;--pass-fg:#F2F0EC;${wide ? '--w:980px;' : ''}}${BASE_CSS}</style></head>
 <body><main>${body}</main>${SUBMIT_JS}</body></html>`;
 }
