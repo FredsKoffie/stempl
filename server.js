@@ -280,6 +280,8 @@ async function handle(req, res) {
     if (parts.length === 2) {
       return send(res, 200, pages.ownerDashboard(biz, { stats: db.stats(biz.id, biz.settings.stampsForReward), days: db.daily(biz.id), recent: db.recentActivity(biz.id), publicUrl: PUBLIC_URL, isAdmin: admin, status: status() }));
     }
+    if (parts[2] === 'bordje') return send(res, 200, pages.counterSign(biz, PUBLIC_URL));
+    if (parts[2] === 'uitleg') return send(res, 200, pages.staffSheet(biz, PUBLIC_URL));
     if (parts[2] === 'export.csv') {
       const d = (t) => new Date(t * 1000).toISOString();
       const csv = ['code,naam,wallet,stempels,beloningen,aangemaakt,laatste_wijziging',

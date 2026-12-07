@@ -1,5 +1,6 @@
 // HTML pages. Customer pages follow the business language; staff, owner and admin pages are Dutch.
 const { texts, rawText, esc, LANGS } = require('./texts');
+const { qrSvg } = require('./qr');
 
 const BASE_CSS = `
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -212,6 +213,8 @@ ${bars(days)}
 <h2>Handig</h2>
 <p>Inschrijfpagina voor klanten (zet deze in een QR-code bij de kassa):<br><a href="/b/${biz.slug}" target="_blank">${esc(publicUrl)}/b/${esc(biz.slug)}</a></p>
 <p>Barista-scherm: <a href="/b/${biz.slug}/staff" target="_blank">${esc(publicUrl)}/b/${esc(biz.slug)}/staff</a></p>
+<a class="btn ghost inline" href="/eigenaar/${biz.slug}/bordje">QR-bordje voor de kassa (A5)</a>
+<a class="btn ghost inline" href="/eigenaar/${biz.slug}/uitleg">Uitleg voor personeel (A4)</a>
 <a class="btn ghost inline" href="/eigenaar/${biz.slug}/export.csv">Download alle kaarten (CSV)</a>
 <p class="small">Apple Wallet: ${esc(nlStatus(status.apple))} · Google Wallet: ${esc(nlStatus(status.google))}</p>`, { wide: true, icon: `/img/${biz.slug}/app-icon.png` });
 }
@@ -241,7 +244,7 @@ ${daysLeft != null && daysLeft < 45 ? flashHtml('warn', `Het Apple-certificaat v
 ${rows.length ? rows.map(({ biz, stats }) => `<tr>
 <td><b>${esc(biz.name)}</b>${biz.active ? '' : ' <span class="small">(pauze)</span>'}<br><span class="small">/b/${esc(biz.slug)}</span></td>
 <td>${stats.cards}</td><td>${stats.stampsWeek}</td><td>${fmt(stats.lastStamp)}</td><td><code>${esc(biz.owner_code)}</code></td>
-<td><a href="/eigenaar/${biz.slug}">Dashboard</a> · <a href="/admin/b/${biz.slug}">Bewerken</a> · <a href="/b/${biz.slug}" target="_blank">Klantpagina</a> · <a href="/b/${biz.slug}/staff" target="_blank">Barista</a></td></tr>`).join('') : '<tr><td colspan="6">Nog geen zaken. Maak je eerste zaak aan.</td></tr>'}
+<td><a href="/eigenaar/${biz.slug}">Dashboard</a> · <a href="/admin/b/${biz.slug}">Bewerken</a> · <a href="/b/${biz.slug}" target="_blank">Klantpagina</a> · <a href="/b/${biz.slug}/staff" target="_blank">Barista</a> · <a href="/eigenaar/${biz.slug}/bordje">QR-bordje</a></td></tr>`).join('') : '<tr><td colspan="6">Nog geen zaken. Maak je eerste zaak aan.</td></tr>'}
 </tbody></table>
 <h2>Systeem</h2>
 <ul class="list">
@@ -471,6 +474,91 @@ document.getElementById('go').onclick = function () {
 </script>`);
 }
 
+/* ================= printables: counter sign and staff instructions ================= */
+function printLayout(title, size, css, body, back) {
+  return `<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>${esc(title)}</title>
+<style>
+@page{size:${size};margin:0}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:#2b2b2b;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#1a1a1a}
+.bar{max-width:820px;margin:0 auto;padding:14px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;color:#eee;font-size:.95rem}
+.bar a{color:#F0A35E}.bar button{font:inherit;font-weight:600;padding:10px 18px;border:0;border-radius:10px;background:#F0A35E;color:#111;cursor:pointer}
+.sheet{background:#fff;margin:0 auto 40px;box-shadow:0 10px 40px rgba(0,0,0,.5);overflow:hidden}
+@media print{body{background:#fff}.bar{display:none}.sheet{margin:0;box-shadow:none}}
+${css}
+</style></head><body>
+<div class="bar"><a href="${back}">← Terug</a><span>Print op ${size.split(' ')[0]}, schaal 100%</span><button onclick="window.print()">Printen / PDF</button></div>
+${body}</body></html>`;
+}
+
+function counterSign(biz, publicUrl) {
+  const s = biz.settings, c = s.colors, en = s.language === 'en', url = `${publicUrl}/b/${biz.slug}`;
+  const L = en
+    ? { title: 'Collect stamps', rule: `${s.stampsForReward} stamps = ${s.rewardText}`, s1: 'Scan the QR code with your camera', s2: 'Add the card to your Wallet', s3: 'Show it when you pay', noapp: 'No app needed · works on iPhone and Android' }
+    : { title: 'Spaar stempels', rule: `${s.stampsForReward} stempels = ${s.rewardText}`, s1: 'Scan de QR-code met je camera', s2: 'Voeg de kaart toe aan je Wallet', s3: 'Laat hem zien bij het afrekenen', noapp: 'Geen app nodig · werkt op iPhone en Android' };
+  const css = `
+.sheet{width:148mm;height:210mm;background:${c.background};color:${c.foreground};padding:12mm 12mm 10mm;display:flex;flex-direction:column;align-items:center;text-align:center}
+.icon{width:26mm;height:26mm;border-radius:6mm;background:${c.background} url(/img/${biz.slug}/app-icon.png?v=${biz.updated_at}) center/cover;border:0.5mm solid ${c.label}55}
+.name{margin-top:4mm;font-size:11pt;letter-spacing:.12em;text-transform:uppercase;color:${c.label}}
+h1{font-family:Georgia,serif;font-weight:400;font-size:30pt;line-height:1.05;margin:3mm 0 2mm}
+.rule{font-size:14pt;font-weight:600;margin:0 0 6mm}
+.qr{background:#fff;padding:4mm;border-radius:5mm;border:1mm solid ${c.foreground}}
+.qr svg{display:block;width:58mm;height:58mm}
+ol{list-style:none;padding:0;margin:7mm 0 0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm;width:100%}
+li{font-size:10pt;line-height:1.3}
+li b{display:flex;align-items:center;justify-content:center;width:8mm;height:8mm;margin:0 auto 2mm;border-radius:50%;border:0.4mm solid ${c.foreground};font-size:11pt}
+.noapp{margin-top:auto;font-size:9pt;color:${c.label}}`;
+  return printLayout(`QR-bordje · ${biz.name}`, 'A5 portrait', css, `
+<div class="sheet">
+  <div class="icon" role="img" aria-label="${esc(biz.name)}"></div>
+  <div class="name">${esc(biz.name)}</div>
+  <h1>${esc(L.title)}</h1>
+  <p class="rule">${esc(L.rule)}</p>
+  <div class="qr">${qrSvg(url, { color: '#111111' })}</div>
+  <ol><li><b>1</b>${esc(L.s1)}</li><li><b>2</b>${esc(L.s2)}</li><li><b>3</b>${esc(L.s3)}</li></ol>
+  <div class="noapp">${esc(L.noapp)}</div>
+</div>`, `/eigenaar/${biz.slug}`);
+}
+
+function staffSheet(biz, publicUrl) {
+  const s = biz.settings, staffUrl = `${publicUrl}/b/${biz.slug}/staff`;
+  const css = `
+.sheet{width:210mm;height:297mm;padding:16mm 18mm;display:flex;flex-direction:column}
+.head{display:flex;align-items:center;gap:6mm;border-bottom:0.6mm solid ${s.colors.background};padding-bottom:6mm}
+.icon{width:18mm;height:18mm;border-radius:4mm;background:${s.colors.background} url(/img/${biz.slug}/app-icon.png?v=${biz.updated_at}) center/cover;flex:none}
+h1{font-family:Georgia,serif;font-weight:400;font-size:22pt;margin:0;line-height:1.1}
+.sub{color:#555;font-size:11pt}
+.top{display:flex;gap:8mm;align-items:center;margin:8mm 0 4mm}
+.qr{border:0.6mm solid #111;border-radius:3mm;padding:2mm;flex:none}.qr svg{display:block;width:38mm;height:38mm}
+.top p{margin:0 0 2mm}.url{font-family:ui-monospace,Menlo,monospace;font-size:10pt;word-break:break-all}
+.pin{margin-top:4mm;font-size:12pt}.pin span{display:inline-block;width:45mm;border-bottom:0.4mm solid #111;margin-left:2mm}
+h2{font-size:13pt;margin:7mm 0 2mm;color:${s.colors.background}}
+ol{margin:0;padding-left:6mm}li{margin:1.5mm 0;font-size:11pt}
+.tip{margin-top:auto;background:#f4f1ec;border-radius:3mm;padding:4mm 5mm;font-size:10pt;color:#333}`;
+  return printLayout(`Uitleg personeel · ${biz.name}`, 'A4 portrait', css, `
+<div class="sheet">
+  <div class="head"><div class="icon"></div><div><h1>De digitale stempelkaart</h1><div class="sub">${esc(biz.name)} · uitleg voor het personeel</div></div></div>
+  <div class="top">
+    <div class="qr">${qrSvg(staffUrl)}</div>
+    <div><p><b>Barista-scherm openen:</b> scan deze QR-code met de telefoon of tablet van de zaak, of ga naar:</p>
+    <p class="url">${esc(staffUrl)}</p>
+    <p class="pin">Pincode:<span></span></p></div>
+  </div>
+  <h2>1. Eén keer inloggen</h2>
+  <ol><li>Open het barista-scherm en vul de pincode in.</li><li>Je blijft 30 dagen ingelogd op dat apparaat. Tip: zet de pagina op het beginscherm (Delen → Zet op beginscherm).</li></ol>
+  <h2>2. Stempel geven</h2>
+  <ol><li>Vraag de klant de kaart in zijn Wallet te openen.</li><li>Scan de QR-code op de kaart met de <b>gewone camera</b> en tik op de melding. De kaart opent in het barista-scherm.</li><li>Tik op <b>+1</b> (of +2, +3 bij meer aankopen).</li><li>Geen camera? Typ de 6 tekens onder de QR-code bij “kaartcode”.</li></ol>
+  <h2>3. Beloning verzilveren</h2>
+  <ol><li>Bij ${s.stampsForReward} stempels verschijnt de knop <b>${esc(s.rewardText)} verzilveren</b>.</li><li>Tik erop als de klant de beloning krijgt. De kaart begint weer bij nul.</li></ol>
+  <h2>4. Foutje gemaakt?</h2>
+  <ol><li>Tik binnen 10 minuten op <b>Laatste actie ongedaan maken</b>.</li></ol>
+  <h2>5. Klant heeft nog geen kaart?</h2>
+  <ol><li>Wijs op het QR-bordje bij de kassa. De klant scant het, tikt op “Toevoegen aan Wallet” en heeft meteen een kaart.</li></ol>
+  <div class="tip">De stempel staat binnen een paar seconden tot een minuut op de telefoon van de klant. Werkt iets niet? Neem contact op met Stempl.</div>
+</div>`, `/eigenaar/${biz.slug}`);
+}
+
 function landingPage() {
   return layout('Stempl · digitale stempelkaart', `
 <h1>Stempl</h1>
@@ -480,4 +568,4 @@ function landingPage() {
 
 function errorPage(msg) { return layout('Stempl', `<h1>Oeps</h1><p>${esc(msg)}</p><p><a href="/">Naar de beginpagina</a></p>`); }
 
-module.exports = { adminImportPage, joinPage, customerCardPage, privacyPage, staffLoginPage, staffHome, staffCardPage, ownerLoginPage, ownerDashboard, adminLoginPage, adminHome, adminBizForm, landingPage, errorPage };
+module.exports = { counterSign, staffSheet, adminImportPage, joinPage, customerCardPage, privacyPage, staffLoginPage, staffHome, staffCardPage, ownerLoginPage, ownerDashboard, adminLoginPage, adminHome, adminBizForm, landingPage, errorPage };
