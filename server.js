@@ -199,7 +199,17 @@ async function handle(req, res) {
   const status = () => ({ apple: apple.status(), google: google.status() });
 
   if (p === '/health') return send(res, 200, 'ok', { 'content-type': 'text/plain' });
-  if (p === '/') return send(res, 200, pages.landingPage());
+  if (p === '/') return send(res, 200, pages.salesPage({ sent: url.searchParams.has('bedankt'), demo: db.getBusiness('demo') || db.getBusiness('freds-koffie') }));
+  if (p === '/aanvraag' && req.method === 'POST') {
+    const key = 'lead|' + ipOf(req);
+    if (tooMany(key)) return redirect(res, '/?bedankt=1#contact');
+    const f = await form(req);
+    if (f.website) return redirect(res, '/?bedankt=1#contact');   // hidden field: only bots fill it in
+    const clip = (v, n) => String(v || '').trim().slice(0, n);
+    const lead = { name: clip(f.name, 80), business: clip(f.business, 120), contact: clip(f.contact, 120), message: clip(f.message, 1000) };
+    if (lead.contact) { db.addLead(lead); failed(key); console.log('Nieuwe aanvraag:', lead.business || lead.name); }
+    return redirect(res, '/?bedankt=1#contact');
+  }
   if (parts[0] === 'apple' && parts[1] === 'v1') return appleService(req, res, parts.slice(2));
 
   // Images of a business (logos, stamp rows)
@@ -230,7 +240,7 @@ async function handle(req, res) {
 
     if (p === '/admin') {
       const rows = db.allBusinesses().map((biz) => ({ biz, stats: db.stats(biz.id, biz.settings.stampsForReward) }));
-      return send(res, 200, pages.adminHome({ rows, backups: db.listBackups(), flash: url.searchParams.get('ok'), publicUrl: PUBLIC_URL, status: { ...status(), appleExpires: apple.certExpires() } }));
+      return send(res, 200, pages.adminHome({ leads: db.allLeads(), rows, backups: db.listBackups(), flash: url.searchParams.get('ok'), publicUrl: PUBLIC_URL, status: { ...status(), appleExpires: apple.certExpires() } }));
     }
     if (p === '/admin/nieuw') return send(res, 200, pages.adminBizForm(null));
     if (p === '/admin/opslaan' && req.method === 'POST') return saveBusiness(req, res);

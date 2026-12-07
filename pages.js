@@ -231,7 +231,7 @@ ${flashHtml('err', error)}
 </form>`);
 }
 
-function adminHome({ rows, status, backups, flash, publicUrl }) {
+function adminHome({ leads = [], rows, status, backups, flash, publicUrl }) {
   const exp = status.appleExpires;
   const daysLeft = exp ? Math.floor((exp - Date.now()) / 86400e3) : null;
   return layout('Spaarstempel admin', `
@@ -246,6 +246,8 @@ ${rows.length ? rows.map(({ biz, stats }) => `<tr>
 <td>${stats.cards}</td><td>${stats.stampsWeek}</td><td>${fmt(stats.lastStamp)}</td><td><code>${esc(biz.owner_code)}</code></td>
 <td><a href="/eigenaar/${biz.slug}">Dashboard</a> · <a href="/admin/b/${biz.slug}">Bewerken</a> · <a href="/b/${biz.slug}" target="_blank">Klantpagina</a> · <a href="/b/${biz.slug}/staff" target="_blank">Barista</a> · <a href="/eigenaar/${biz.slug}/bordje">QR-bordje</a></td></tr>`).join('') : '<tr><td colspan="6">Nog geen zaken. Maak je eerste zaak aan.</td></tr>'}
 </tbody></table>
+<h2>Aanvragen via de website</h2>
+<ul class="list">${leads.length ? leads.map((l) => `<li><span><b style="color:var(--fg)">${esc(l.business || l.name || 'Onbekend')}</b>${l.name && l.business ? ` · ${esc(l.name)}` : ''}<br>${esc(l.contact)}${l.message ? `<br><span class="small">${esc(l.message)}</span>` : ''}</span><span>${fmt(l.at)}</span></li>`).join('') : '<li>Nog geen aanvragen.</li>'}</ul>
 <h2>Systeem</h2>
 <ul class="list">
 <li><span>Apple Wallet</span><span>${esc(nlStatus(status.apple))}</span></li>
@@ -568,4 +570,4 @@ function landingPage() {
 
 function errorPage(msg) { return layout('Spaarstempel', `<h1>Oeps</h1><p>${esc(msg)}</p><p><a href="/">Naar de beginpagina</a></p>`); }
 
-module.exports = { counterSign, staffSheet, adminImportPage, joinPage, customerCardPage, privacyPage, staffLoginPage, staffHome, staffCardPage, ownerLoginPage, ownerDashboard, adminLoginPage, adminHome, adminBizForm, landingPage, errorPage };
+module.exports = { salesPage: require('./sales').salesPage, counterSign, staffSheet, adminImportPage, joinPage, customerCardPage, privacyPage, staffLoginPage, staffHome, staffCardPage, ownerLoginPage, ownerDashboard, adminLoginPage, adminHome, adminBizForm, landingPage, errorPage };

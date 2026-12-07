@@ -52,6 +52,11 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS events_card ON events(card_id, at);
   CREATE INDEX IF NOT EXISTS events_biz ON events(business_id, at);
+  CREATE TABLE IF NOT EXISTS leads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT, business TEXT, contact TEXT, message TEXT,
+    at INTEGER NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS apple_regs (
     device_id TEXT NOT NULL,
     serial TEXT NOT NULL,
@@ -282,6 +287,8 @@ function importCards(bizId, data) {
 }
 
 module.exports = {
+  addLead: (l) => db.prepare('INSERT INTO leads (name, business, contact, message, at) VALUES (?, ?, ?, ?, ?)').run(l.name, l.business, l.contact, l.message, now()),
+  allLeads: () => db.prepare('SELECT * FROM leads ORDER BY id DESC LIMIT 100').all(),
   importCards,
   db, now, cleanCode, randomCode,
   // businesses
