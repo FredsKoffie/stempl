@@ -208,7 +208,7 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:.95rem;display:flex;just
     <h2>Begonnen in onze eigen koffiebar</h2>
     <p>Bij Fred's Koffie in Amsterdam Oud-West raakten klanten hun papieren kaartje steeds kwijt. Dus bouwden we een digitale versie. Die werkt zo goed dat we hem nu ook aan andere zaken aanbieden.</p>
     <div class="big"><b>62</b><span>vaste klanten sparen al digitaal bij Fred's</span></div>
-    <div class="founder"><div class="face" role="img" aria-label="Foto van Matias"></div><div><b>Matias, oprichter van Spaarstempel</b><span>Ik richt je kaart persoonlijk in en ben bereikbaar als er iets is.</span></div></div>
+    <div class="founder"><div class="face" role="img" aria-label="Foto van Nino"></div><div><b>Nino, oprichter van Spaarstempel</b><span>Ik richt je kaart persoonlijk in en ben bereikbaar als er iets is.</span></div></div>
   </div>
 </div></section>
 
@@ -216,8 +216,9 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:.95rem;display:flex;just
   <div><h2>Wat je krijgt</h2><p class="lead">Wij regelen de techniek. Jij hoeft alleen stempels te geven.</p></div>
   <ul class="gets">
     <li><b>Een kaart in je eigen stijl</b><span>Met je logo, je kleuren en je eigen beloning.</span></li>
-    <li><b>Een melding als klanten in de buurt zijn</b><span>Loopt een klant langs je zaak, dan verschijnt je kaart op het vergrendelscherm.</span></li>
-    <li><b>Inzicht in je vaste klanten</b><span>Je ziet hoeveel klanten sparen, hoe vaak ze terugkomen en hoeveel beloningen er zijn verzilverd.</span></li>
+    <li><b>Een persoonlijke melding als klanten in de buurt zijn</b><span>Loopt een klant langs je zaak, dan verschijnt je kaart op het vergrendelscherm: “Zin in koffie? Nog 2 stempels tot je gratis cappuccino.” of “Tijd voor de kapper? Nog 1 knipbeurt tot je volgende gratis is.”</span></li>
+    <li><b>Zien hoe vaak klanten terugkomen</b><span>In je eigen dashboard zie je hoeveel vaste klanten je hebt, hoe vaak ze terugkomen, op welke dagen het druk is en hoeveel beloningen er zijn verzilverd.</span></li>
+    <li><b>Optioneel: acties en deals versturen</b><span>Wil je iets laten weten? Stuur al je kaarthouders een bericht vanuit je dashboard, zoals “Deze week dubbele stempels!” of “Nieuw op de kaart: pompoensoep”. Het komt binnen als melding op hun telefoon. Hoeft niet, maar kan altijd.</span></li>
     <li><b>Een kassascherm</b><span>Werkt in de browser van elke telefoon of tablet, beveiligd met een pincode.</span></li>
     <li><b>QR-bordje en uitleg voor je personeel</b><span>Printklaar, zodat je dezelfde dag kunt beginnen.</span></li>
   </ul>
@@ -229,7 +230,7 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:.95rem;display:flex;just
     <p class="lead" style="margin-top:14px">Plus €${PRICE.setup} eenmalig voor het opzetten. Liever per jaar? Dan betaal je €${PRICE.year}, twee maanden gratis.</p>
     <p class="guarantee"><b>30 dagen niet tevreden, geld terug.</b> Je krijgt dan alles terug, ook de opstartkosten.</p>
     <a class="btn solid" href="#contact">Plan een demo</a></div>
-    <ul class="checks"><li>We ontwerpen je kaart met je eigen logo, kleuren en beloning</li><li>QR-bordje en uitleg voor je personeel, printklaar</li><li>Onbeperkt klanten en stempels</li><li>Apple Wallet en Google Wallet</li><li>Kassascherm en overzicht van je klanten</li><li>Persoonlijke hulp als er iets is</li><li>Maandelijks opzegbaar</li></ul>
+    <ul class="checks"><li>We ontwerpen je kaart met je eigen logo, kleuren en beloning</li><li>QR-bordje en uitleg voor je personeel, printklaar</li><li>Onbeperkt klanten en stempels</li><li>Apple Wallet en Google Wallet</li><li>Kassascherm en dashboard met je vaste klanten</li><li>Meldingen in de buurt en acties versturen</li><li>Persoonlijke hulp als er iets is</li><li>Maandelijks opzegbaar</li></ul>
   </div>
 </div></section>
 
@@ -247,7 +248,7 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:.95rem;display:flex;just
 
 <section id="contact" class="rule"><div class="wrap two">
   <div><h2>Zien hoe het werkt?</h2><p class="lead">Laat je gegevens achter. Ik neem binnen een werkdag contact op en laat het je in tien minuten zien, bij jou in de zaak of online.</p>
-    <div class="mini"><div class="face" role="img" aria-label="Foto van Matias"></div><span>Matias, Spaarstempel</span></div></div>
+    <div class="mini"><div class="face" role="img" aria-label="Foto van Nino"></div><span>Nino, Spaarstempel</span></div></div>
   ${sent ? `<div class="thanks" role="status"><h3>Bedankt, je aanvraag is verstuurd.</h3><p>Ik neem binnen een werkdag contact met je op.</p></div>` : `
   <form method="post" action="/aanvraag">
     <label for="f-name">Je naam</label><input id="f-name" name="name" autocomplete="name" maxlength="80">

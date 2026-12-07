@@ -95,6 +95,7 @@ function passJson(biz, card, publicUrl) {
         { key: 'reward', label: t('rewardLabel'), value: ready ? t('rewardReady') : s.rewardText, ...(ready ? { changeMessage: '%@' } : {}) },
       ],
       backFields: [
+        ...(s.news && s.news.text ? [{ key: 'news', label: t('newsLabel'), value: s.news.text, changeMessage: '%@' }] : []),
         { key: 'how', label: t('howItWorksLabel'), value: t('howItWorks') },
         { key: 'code', label: t('cardCode'), value: card.short_code },
         { key: 'privacy', label: 'Privacy', value: `${publicUrl}/b/${biz.slug}/privacy` },
@@ -102,7 +103,10 @@ function passJson(biz, card, publicUrl) {
     },
   };
   if (s.location && s.location.latitude) {
-    pass.locations = [{ latitude: +s.location.latitude, longitude: +s.location.longitude, relevantText: s.location.text || '' }];
+    // Personal lock-screen text: the shop's line plus how many stamps this customer still needs.
+    const left = Math.max(0, N - card.stamps);
+    const extra = left === 0 ? t('rewardReady') : t('stillToGo').replace('%X', left + ' ' + (left === 1 ? t('stamp1') : t('stampN'))).replace('%W', String(s.rewardText || '').replace(/^./, (c) => c.toLowerCase()));
+    pass.locations = [{ latitude: +s.location.latitude, longitude: +s.location.longitude, relevantText: [s.location.text, extra].filter(Boolean).join(' ') }];
   }
   return pass;
 }

@@ -21,6 +21,7 @@ const T = {
     privacyTitle: 'Privacy',
     privacy: '<p><b>%S</b> gebruikt deze digitale klantenkaart. We bewaren zo weinig mogelijk:</p><ul><li>een willekeurige kaartcode en je stempelgeschiedenis;</li><li>je voornaam, alleen als je die hebt ingevuld;</li><li>bij Apple Wallet: een technische apparaatcode om je kaart bij te werken.</li></ul><p>We gebruiken dit alleen voor de klantenkaart. We verkopen of delen niets en we volgen niet waar je bent. Verwijder je de kaart uit je Wallet, dan wordt hij niet meer bijgewerkt. Wil je dat we je gegevens wissen? Vraag het %C en noem je kaartcode (achterop de kaart).</p>',
     askUs: 'ons aan de kassa', back: '← Terug',
+    stillToGo: 'Nog %X tot je %W.', stamp1: 'stempel', stampN: 'stempels', newsLabel: 'NIEUWS',
   },
   en: {
     cardDescription: '%S loyalty card',
@@ -43,6 +44,7 @@ const T = {
     privacyTitle: 'Privacy',
     privacy: '<p><b>%S</b> uses this digital loyalty card. We keep as little as possible:</p><ul><li>a random card code and your stamp history;</li><li>your first name, only if you entered one;</li><li>for Apple Wallet: a technical device token so we can update your card.</li></ul><p>We use this only to run the loyalty card. We do not sell or share it, and we do not track where you are. If you delete the card from your Wallet, it stops updating. Want your data removed? Ask %C and tell us your card code (on the back of the card).</p>',
     askUs: 'us at the counter', back: '← Back',
+    stillToGo: '%X more until your %W.', stamp1: 'stamp', stampN: 'stamps', newsLabel: 'NEWS',
   },
 };
 

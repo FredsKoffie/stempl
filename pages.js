@@ -200,12 +200,21 @@ function bars(days) {
 <div class="axis">${days.map((d, i) => `<span>${i % 2 ? '' : fmtDay(d.day)}</span>`).join('')}</div>`;
 }
 
-function ownerDashboard(biz, { stats, days, recent, publicUrl, isAdmin, status }) {
+function ownerDashboard(biz, { msg, stats, days, recent, publicUrl, isAdmin, status }) {
   return layout(`Overzicht · ${biz.name}`, `
 <div class="top"><b>${esc(biz.name)}</b><span>${isAdmin ? '<a href="/admin">← Admin</a> · ' : ''}<a href="/eigenaar/uitloggen">Uitloggen</a></span></div>
 <h1>Hoe gaat het?</h1>
 ${biz.active ? '' : flashHtml('warn', 'Deze stempelkaart staat op pauze. Klanten kunnen geen nieuwe kaart toevoegen.')}
 ${tiles(stats, biz.settings.stampsForReward)}
+<h2 id="actie">Actie versturen</h2>
+<p>Stuur al je klanten met de kaart een bericht, bijvoorbeeld "Deze week dubbele stempels!" of "Nieuw: pompoensoep". Ze krijgen het als melding op hun telefoon. Je kunt één actie per dag versturen.</p>
+${msg ? flashHtml(msg.startsWith('Verstuurd') ? 'ok' : 'err', msg) : ''}
+<form method="post" action="/eigenaar/${biz.slug}/actie" onsubmit="return confirm('Dit bericht naar al je klanten met de kaart sturen?')">
+  <label for="newsText">Bericht (max. 120 tekens)</label>
+  <input id="newsText" name="text" maxlength="120" required placeholder="Deze week dubbele stempels op elke cappuccino!">
+  <button class="btn primary inline" style="margin-top:12px">Versturen naar ${stats.cards} klanten</button>
+</form>
+${biz.settings.news ? `<p class="small">Laatste actie: "${esc(biz.settings.news.text)}" (${fmt(Math.floor(biz.settings.news.at / 1000))})</p>` : ''}
 <h2>Stempels per dag (laatste 14 dagen)</h2>
 ${bars(days)}
 <h2>Laatste activiteit</h2>
