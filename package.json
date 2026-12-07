@@ -1,0 +1,9 @@
+{
+  "name": "stempl",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stempl: digitale stempelkaarten in Apple en Google Wallet voor meerdere zaken, zonder externe pakketten.",
+  "main": "server.js",
+  "scripts": { "start": "node --no-warnings server.js" },
+  "engines": { "node": ">=22.13" }
+}

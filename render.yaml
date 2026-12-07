@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: stempl
+    runtime: node
+    plan: starter
+    region: frankfurt
+    buildCommand: "node -v"
+    startCommand: "npm start"
+    healthCheckPath: /health
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22.13.1"
+      - key: DATA_DIR
+        value: /var/data
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: APPLE_PASS_TYPE_ID
+        sync: false
+      - key: APPLE_TEAM_ID
+        sync: false
+      - key: APPLE_P12_BASE64
+        sync: false
+      - key: APPLE_P12_PASSWORD
+        sync: false
+      - key: GOOGLE_ISSUER_ID
+        sync: false
+      - key: GOOGLE_SA_JSON_BASE64
+        sync: false
