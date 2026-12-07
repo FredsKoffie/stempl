@@ -1,4 +1,4 @@
-// Stempl: digital stamp cards for many businesses in one small web server, no external packages.
+// Spaarstempel: digital stamp cards for many businesses in one small web server, no external packages.
 const http = require('node:http');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
@@ -372,7 +372,7 @@ async function handle(req, res) {
   http.createServer((req, res) => {
     handle(req, res).catch((e) => { console.error(e); if (!res.headersSent) send(res, 500, pages.errorPage('Er ging iets mis. Probeer het opnieuw.')); else res.end(); });
   }).listen(PORT, () => {
-    console.log(`Stempl draait op ${PUBLIC_URL} (poort ${PORT})`);
+    console.log(`Spaarstempel draait op ${PUBLIC_URL} (poort ${PORT})`);
     console.log('Apple Wallet:', apple.status(), apple.certExpires() ? `(certificaat geldig tot ${apple.certExpires().toISOString().slice(0, 10)})` : '');
     console.log('Google Wallet:', google.status());
     if (!ADMIN_PASSWORD) console.warn('LET OP: ADMIN_PASSWORD is niet ingesteld, de admin is uitgeschakeld.');

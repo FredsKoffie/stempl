@@ -1,4 +1,4 @@
-# Stempl
+# Spaarstempel
 
 Digitale stempelkaarten in Apple Wallet en Google Wallet, voor meerdere zaken in één systeem.
 Geen externe pakketten nodig: alleen Node 22.13 of nieuwer.
@@ -7,7 +7,7 @@ Geen externe pakketten nodig: alleen Node 22.13 of nieuwer.
 
 | Wie | Adres | Inloggen met |
 |---|---|---|
-| Jij (Stempl) | `/admin` | ADMIN_PASSWORD |
+| Jij (Spaarstempel) | `/admin` | ADMIN_PASSWORD |
 | Eigenaar van een zaak | `/eigenaar` | eigenaarscode (zie admin) |
 | Barista | `/b/<korte-naam>/staff` | pincode van die zaak |
 | Klant | `/b/<korte-naam>` | niets |

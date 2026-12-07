@@ -44,7 +44,7 @@ fieldset{border:1px solid var(--line);border-radius:14px;padding:4px 16px 16px;m
 `;
 const SUBMIT_JS = `<script>document.addEventListener('submit',function(e){if(e.defaultPrevented)return;var b=e.target.querySelectorAll('button');setTimeout(function(){b.forEach(function(x){x.disabled=true})},0);setTimeout(function(){b.forEach(function(x){x.disabled=false})},4000)});</script>`;
 
-// Dark Stempl look for staff, owner and admin pages.
+// Dark Spaarstempel look for staff, owner and admin pages.
 function layout(title, body, { lang = 'nl', wide = false, icon = '' } = {}) {
   return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -115,7 +115,7 @@ function privacyPage(biz) {
   // Trusted HTML template; only the (escaped) business name and contact are inserted.
   const html = rawText(biz, 'privacy').replace(/%S/g, esc(biz.name)).replace('%C', contact);
   return bizLayout(biz, t('privacyTitle'), `<h1>${esc(t('privacyTitle'))}</h1><div style="color:var(--muted)">${html}</div>
-<p class="small">Deze kaart draait op Stempl. Stempl verwerkt de gegevens in opdracht van ${esc(biz.name)}.</p>
+<p class="small">Deze kaart draait op Spaarstempel. Spaarstempel verwerkt de gegevens in opdracht van ${esc(biz.name)}.</p>
 <p><a href="/b/${biz.slug}">${esc(t('back'))}</a></p>`);
 }
 
@@ -171,9 +171,9 @@ ${ready ? `<form method="post" action="/s/${esc(card.id)}/redeem"><button class=
 
 /* ================= owner dashboard ================= */
 function ownerLoginPage({ error }) {
-  return layout('Inloggen eigenaar · Stempl', `
+  return layout('Inloggen eigenaar · Spaarstempel', `
 <h1 class="center">Jouw stempelkaart</h1>
-<p class="center">Log in met de eigenaarscode die je van Stempl hebt gekregen.</p>
+<p class="center">Log in met de eigenaarscode die je van Spaarstempel hebt gekregen.</p>
 ${flashHtml('err', error)}
 <form method="post" action="/eigenaar">
   <label for="code">Eigenaarscode</label>
@@ -219,10 +219,10 @@ ${bars(days)}
 <p class="small">Apple Wallet: ${esc(nlStatus(status.apple))} · Google Wallet: ${esc(nlStatus(status.google))}</p>`, { wide: true, icon: `/img/${biz.slug}/app-icon.png` });
 }
 
-/* ================= admin (Stempl owner) ================= */
+/* ================= admin (Spaarstempel owner) ================= */
 function adminLoginPage({ error }) {
-  return layout('Stempl admin', `
-<h1 class="center">Stempl admin</h1>
+  return layout('Spaarstempel admin', `
+<h1 class="center">Spaarstempel admin</h1>
 ${flashHtml('err', error)}
 <form method="post" action="/admin/login">
   <label for="pw">Wachtwoord</label>
@@ -234,8 +234,8 @@ ${flashHtml('err', error)}
 function adminHome({ rows, status, backups, flash, publicUrl }) {
   const exp = status.appleExpires;
   const daysLeft = exp ? Math.floor((exp - Date.now()) / 86400e3) : null;
-  return layout('Stempl admin', `
-<div class="top"><b>Stempl admin</b><a href="/admin/logout">Uitloggen</a></div>
+  return layout('Spaarstempel admin', `
+<div class="top"><b>Spaarstempel admin</b><a href="/admin/logout">Uitloggen</a></div>
 ${flashHtml('ok', flash)}
 ${daysLeft != null && daysLeft < 45 ? flashHtml('warn', `Het Apple-certificaat verloopt over ${daysLeft} dagen. Vernieuw het op tijd, anders updaten de kaarten op iPhones niet meer.`) : ''}
 <h1>Zaken</h1>
@@ -555,17 +555,17 @@ ol{margin:0;padding-left:6mm}li{margin:1.5mm 0;font-size:11pt}
   <ol><li>Tik binnen 10 minuten op <b>Laatste actie ongedaan maken</b>.</li></ol>
   <h2>5. Klant heeft nog geen kaart?</h2>
   <ol><li>Wijs op het QR-bordje bij de kassa. De klant scant het, tikt op “Toevoegen aan Wallet” en heeft meteen een kaart.</li></ol>
-  <div class="tip">De stempel staat binnen een paar seconden tot een minuut op de telefoon van de klant. Werkt iets niet? Neem contact op met Stempl.</div>
+  <div class="tip">De stempel staat binnen een paar seconden tot een minuut op de telefoon van de klant. Werkt iets niet? Neem contact op met Spaarstempel.</div>
 </div>`, `/eigenaar/${biz.slug}`);
 }
 
 function landingPage() {
-  return layout('Stempl · digitale stempelkaart', `
-<h1>Stempl</h1>
+  return layout('Spaarstempel · digitale stempelkaart', `
+<h1>Spaarstempel</h1>
 <p>De digitale stempelkaart in Apple Wallet en Google Wallet. Geen app, geen papieren kaartjes.</p>
 <a class="btn primary" href="/eigenaar">Inloggen als eigenaar</a>`);
 }
 
-function errorPage(msg) { return layout('Stempl', `<h1>Oeps</h1><p>${esc(msg)}</p><p><a href="/">Naar de beginpagina</a></p>`); }
+function errorPage(msg) { return layout('Spaarstempel', `<h1>Oeps</h1><p>${esc(msg)}</p><p><a href="/">Naar de beginpagina</a></p>`); }
 
 module.exports = { counterSign, staffSheet, adminImportPage, joinPage, customerCardPage, privacyPage, staffLoginPage, staffHome, staffCardPage, ownerLoginPage, ownerDashboard, adminLoginPage, adminHome, adminBizForm, landingPage, errorPage };
