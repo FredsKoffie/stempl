@@ -32,7 +32,7 @@ function phone(biz, publicUrl) {
   const en = biz.settings.language === 'en';
   return `<div class="phone" aria-label="Een iPhone met de stempelkaart van ${esc(biz.name)} in Apple Wallet" role="img">
   <div class="notch"></div>
-  <div class="note"><img src="/img/${biz.slug}/icon@3x.png?v=${v}" alt=""><div><b>${esc(biz.name)}</b><span>${esc((biz.settings.location && biz.settings.location.text) || (en ? 'Your card: 6 stamps' : 'Je kaart: 6 stempels'))}</span></div><small>nu</small></div>
+  <div class="note"><img src="/img/${biz.slug}/icon@3x.png?v=${v}" alt=""><div><b>${esc(biz.name)}</b><span>Zin in koffie? Nog ${N - n} stempels tot je gratis koffie.</span></div><small>nu</small></div>
   <div class="pass" style="background:${c.background};color:${c.foreground}">
     <div class="pass-top"><img src="/img/${biz.slug}/logo@3x.png?v=${v}" alt="${esc(biz.name)}"><div class="pass-h"><span style="color:${c.label}">${en ? 'STAMPS' : 'STEMPELS'}</span><b>${n}/${N}</b></div></div>
     <img class="pass-strip" src="/img/${biz.slug}/strip-${n}@3x.png?v=${v}" alt="">
@@ -42,12 +42,96 @@ function phone(biz, publicUrl) {
 </div>`;
 }
 
-function salesPage({ sent, demo, publicUrl }) {
+
+// Landing pages per type of business, for people searching e.g. "digitale stempelkaart kapper".
+const NICHES = {
+  'stempelkaart-kapper': {
+    word: 'kapsalon of barbershop', title: 'Digitale stempelkaart voor kappers en barbershops',
+    desc: 'Digitale stempelkaart voor je kapsalon of barbershop: klanten sparen knipbeurten in Apple Wallet of Google Wallet, zonder app. Met herinnering als ze langslopen.',
+    h1: 'De digitale stempelkaart voor je kapsalon of barbershop.',
+    lead: 'Je klanten sparen knipbeurten op hun telefoon. Geen kaartjes die in een jaszak verdwijnen, en jij ziet wie er vaak terugkomt.',
+    why: [
+      ['Klanten komen vaker terug', 'Een volle kaart is een reden om bij jou te blijven knippen. De kaart staat in de Wallet, dus de klant heeft hem altijd bij zich.'],
+      ['Een herinnering op het juiste moment', 'Loopt een klant langs je zaak, dan verschijnt de kaart op het vergrendelscherm: “Tijd voor de kapper? Nog 1 knipbeurt tot je volgende gratis is.”'],
+      ['Werkt naast je afsprakensysteem', 'Je gebruikt gewoon je eigen agenda. Na de knipbeurt scan je de kaart en tik je op +1.'],
+    ],
+  },
+  'stempelkaart-koffiebar': {
+    word: 'koffiebar', title: 'Digitale stempelkaart voor koffiebars en cafés',
+    desc: 'Digitale koffiekaart voor je koffiebar of café: klanten sparen in Apple Wallet of Google Wallet, zonder app. Bij Fred\'s Koffie in Amsterdam sparen al 62 vaste klanten.',
+    h1: 'De digitale koffiekaart voor je koffiebar.',
+    lead: 'Elke tiende koffie gratis, zonder papieren kaartjes. Je klanten sparen op hun telefoon en jij geeft een stempel met één tik.',
+    why: [
+      ['Begonnen in een koffiebar', 'Spaarstempel is ontstaan bij Fred\'s Koffie in Amsterdam Oud-West. Daar sparen al 62 vaste klanten digitaal.'],
+      ['Snel aan de kassa', 'Scan de kaart met de telefoon of tablet van de zaak en tik op +1. Dat is sneller dan een stempel zetten.'],
+      ['Een reden om binnen te lopen', 'Loopt een klant langs, dan verschijnt de kaart op het vergrendelscherm: “Zin in koffie? Nog 2 stempels tot je gratis cappuccino.”'],
+    ],
+  },
+  'stempelkaart-bakker': {
+    word: 'bakkerij', title: 'Digitale spaarkaart voor bakkers',
+    desc: 'Digitale spaarkaart voor je bakkerij: klanten sparen voor gratis brood in Apple Wallet of Google Wallet, zonder app. Binnen een dag live.',
+    h1: 'De digitale spaarkaart voor je bakkerij.',
+    lead: 'Laat vaste klanten sparen voor een gratis brood of taartje. De kaart staat op hun telefoon, dus hij raakt nooit kwijt.',
+    why: [
+      ['Vaste klanten belonen', 'Kies zelf de beloning: bijvoorbeeld het tiende brood gratis of een taartje na acht bezoeken.'],
+      ['Acties als het jou uitkomt', 'Nieuw seizoensbrood of vandaag verse oliebollen? Stuur al je kaarthouders een bericht vanuit je dashboard. Dat is optioneel.'],
+      ['Geen gedoe in de drukte', 'Scannen en +1 tikken kost een paar seconden, ook met een rij voor de toonbank.'],
+    ],
+  },
+  'stempelkaart-lunchroom': {
+    word: 'lunchroom', title: 'Digitale stempelkaart voor lunchrooms en broodjeszaken',
+    desc: 'Digitale stempelkaart voor je lunchroom, broodjeszaak of juicebar: klanten sparen in Apple Wallet of Google Wallet, zonder app.',
+    h1: 'De digitale stempelkaart voor je lunchroom.',
+    lead: 'Van broodjes tot smoothies: je klanten sparen op hun telefoon en komen vaker terug voor de lunch.',
+    why: [
+      ['Lunchgasten worden vaste gasten', 'Wie bij jou spaart, haalt zijn lunch minder snel ergens anders.'],
+      ['Een melding rond lunchtijd', 'Loopt een klant langs, dan verschijnt de kaart: “Trek in lunch? Nog 2 stempels tot je gratis broodje.”'],
+      ['Inzicht in je drukte', 'In je dashboard zie je op welke dagen je vaste klanten komen en hoe vaak.'],
+    ],
+  },
+  'stempelkaart-nagelstudio': {
+    word: 'salon', title: 'Digitale stempelkaart voor nagelstudio\'s en beautysalons',
+    desc: 'Digitale stempelkaart voor je nagelstudio of beautysalon: klanten sparen behandelingen in Apple Wallet of Google Wallet, zonder app.',
+    h1: 'De digitale stempelkaart voor je nagelstudio of salon.',
+    lead: 'Beloon klanten die steeds terugkomen voor hun nagels, wimpers of brows. Ze sparen op hun telefoon, jij geeft een stempel met één tik.',
+    why: [
+      ['Klanten blijven bij jou', 'Een spaarkaart geeft een extra reden om de volgende afspraak weer bij jou te maken.'],
+      ['Een herinnering voor de volgende afspraak', 'Loopt een klant langs, dan verschijnt de kaart op het vergrendelscherm met hoeveel behandelingen ze nog nodig heeft.'],
+      ['Jouw stijl', 'De kaart krijgt je eigen logo, kleuren en beloning.'],
+    ],
+  },
+};
+
+function salesPage({ sent, demo, publicUrl, niche, verify }) {
+  const N = niche ? NICHES[niche] : null;
+  const canonical = `${publicUrl}/${niche || ''}`;
+  const title = N ? `${N.title} | Spaarstempel` : 'Digitale stempelkaart voor je zaak | Spaarstempel';
+  const desc = N ? N.desc : `Digitale stempelkaart voor koffiebars, kappers, bakkers en andere zaken met vaste klanten. In Apple Wallet en Google Wallet, zonder app. €${PRICE.month} per maand, 30 dagen geld-terug-garantie.`;
+  const FAQ = [
+    ['Moeten mijn klanten een app downloaden?', 'Nee. De kaart komt in Apple Wallet of Google Wallet. Die staan al op elke iPhone en de meeste Android-telefoons.'],
+    ['Wat heb ik nodig in de zaak?', 'Alleen een telefoon of tablet met internet en een camera, om de kaarten van klanten te scannen. En een plek voor het QR-bordje.'],
+    ['Hoe snel kan ik beginnen?', 'Stuur ons je logo, kleuren en beloning. Meestal staat je kaart dezelfde dag klaar.'],
+    ['Kan ik later iets aanpassen?', 'Ja. Kleuren, beloning of logo veranderen kan altijd. De kaarten op de telefoons van je klanten worden vanzelf bijgewerkt.'],
+    ['Hoe zit het met privacy?', 'We bewaren zo weinig mogelijk: een kaartcode, de stempels en eventueel een voornaam. We verkopen of delen niets, en we volgen niet waar klanten zijn.'],
+    ['Kan ik opzeggen?', 'Ja, maandelijks. En ben je binnen 30 dagen niet tevreden, dan krijg je alles terug, ook de opstartkosten.'],
+  ];
+  const ld = [
+    { '@context': 'https://schema.org', '@type': 'Organization', name: 'Spaarstempel', url: publicUrl, logo: `${publicUrl}/app-icon.png`, email: 'spaarstempel@gmail.com', founder: { '@type': 'Person', name: 'Nino' }, areaServed: 'NL' },
+    { '@context': 'https://schema.org', '@type': 'Service', name: N ? N.title : 'Digitale stempelkaart', serviceType: 'Digitale stempelkaart in Apple Wallet en Google Wallet', provider: { '@type': 'Organization', name: 'Spaarstempel', url: publicUrl }, areaServed: 'NL', offers: { '@type': 'Offer', price: String(PRICE.month), priceCurrency: 'EUR', description: `€${PRICE.month} per maand plus €${PRICE.setup} eenmalig, 30 dagen geld-terug-garantie` } },
+    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+  ];
   const demoLink = demo ? `/b/${demo.slug}` : null;
   return `<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Spaarstempel · de stempelkaart in de Wallet van je klant</title>
-<meta name="description" content="Digitale stempelkaart voor koffiebars, kappers, bakkers en andere zaken met vaste klanten. In Apple Wallet en Google Wallet, zonder app. €${PRICE.month} per maand, 30 dagen geld-terug-garantie.">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${canonical}">
+${verify ? `<meta name="google-site-verification" content="${esc(verify)}">` : ''}
+<meta property="og:type" content="website"><meta property="og:site_name" content="Spaarstempel"><meta property="og:locale" content="nl_NL">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${canonical}"><meta property="og:image" content="${publicUrl}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 <meta name="theme-color" content="#EDF1EC">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/app-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -146,7 +230,8 @@ input,textarea{width:100%;font:inherit;font-size:1rem;padding:12px 14px;border:1
 input:focus,textarea:focus{outline:none;border-color:var(--ink);background:#fff}textarea{min-height:110px;resize:vertical}
 .hp{position:absolute;left:-9999px}
 .mini{display:flex;gap:12px;align-items:center;margin-top:24px}.mini .face{width:52px;height:52px;border-color:var(--white)}
-footer{padding:40px 0 60px;color:var(--muted);font-size:.95rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}footer a{color:var(--muted)}footer span{display:flex;align-items:center;gap:10px}.foot-ico{width:22px;height:22px}
+nav.for{padding:28px 0 0;color:var(--muted);font-size:.95rem;display:flex;flex-wrap:wrap;gap:8px 16px;border-top:1px solid var(--line)}nav.for b{color:var(--text)}nav.for a{color:var(--muted)}
+footer{padding:24px 0 60px;color:var(--muted);font-size:.95rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}footer a{color:var(--muted)}footer span{display:flex;align-items:center;gap:10px}.foot-ico{width:22px;height:22px}
 .rule{border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){.note{animation:none}}
 @media (max-width:900px){
@@ -169,8 +254,8 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:.95rem;display:flex;just
 
 <header class="hero">
   <div>
-    <h1>Het stempelkaartje, nu in de Wallet van je klant.</h1>
-    <p class="lead">Je klanten sparen stempels op hun telefoon, in Apple Wallet of Google Wallet. Geen app, geen kwijtgeraakte kaartjes. Jij geeft een stempel met één tik.</p>
+    <h1>${N ? esc(N.h1) : 'Het stempelkaartje, nu in de Wallet van je klant.'}</h1>
+    <p class="lead">${N ? esc(N.lead) + ' In Apple Wallet of Google Wallet, zonder app.' : 'Je klanten sparen stempels op hun telefoon, in Apple Wallet of Google Wallet. Geen app, geen kwijtgeraakte kaartjes. Jij geeft een stempel met één tik.'}</p>
     <div class="cta"><a class="btn solid" href="#contact">Vraag een demo aan</a>${demoLink ? `<a class="btn line" href="${demoLink}">Probeer de kaart van Fred's</a>` : ''}</div>
     <div class="facts"><span><b>€${PRICE.month}</b> per maand</span><span><b>30 dagen</b> geld-terug-garantie</span><span><b>Binnen een dag</b> live</span></div>
   </div>
@@ -178,6 +263,10 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:.95rem;display:flex;just
 </header>
 </div>
 
+${N ? `<section class="rule"><div class="wrap">
+  <h2>Waarom een digitale stempelkaart voor je ${esc(N.word)}?</h2>
+  <div class="steps">${N.why.map(([h, p]) => `<div><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('')}</div>
+</div></section>` : ''}
 <section class="examples rule"><div class="wrap">
   <h2>Zo kan jouw kaart eruitzien</h2>
   <p class="lead">Met je eigen logo, kleuren en beloning. Een paar voorbeelden:</p>
@@ -237,12 +326,7 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:.95rem;display:flex;just
 <section id="vragen" class="rule"><div class="wrap two">
   <h2>Vragen</h2>
   <div>
-    <details><summary>Moeten mijn klanten een app downloaden?</summary><p>Nee. De kaart komt in Apple Wallet of Google Wallet. Die staan al op elke iPhone en de meeste Android-telefoons.</p></details>
-    <details><summary>Wat heb ik nodig in de zaak?</summary><p>Alleen een telefoon of tablet met internet en een camera, om de kaarten van klanten te scannen. En een plek voor het QR-bordje.</p></details>
-    <details><summary>Hoe snel kan ik beginnen?</summary><p>Stuur ons je logo, kleuren en beloning. Meestal staat je kaart dezelfde dag klaar.</p></details>
-    <details><summary>Kan ik later iets aanpassen?</summary><p>Ja. Kleuren, beloning of logo veranderen kan altijd. De kaarten op de telefoons van je klanten worden vanzelf bijgewerkt.</p></details>
-    <details><summary>Hoe zit het met privacy?</summary><p>We bewaren zo weinig mogelijk: een kaartcode, de stempels en eventueel een voornaam. We verkopen of delen niets, en we volgen niet waar klanten zijn.</p></details>
-    <details><summary>Kan ik opzeggen?</summary><p>Ja, maandelijks. En ben je binnen 30 dagen niet tevreden, dan krijg je alles terug, ook de opstartkosten.</p></details>
+    ${FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n    ')}
   </div>
 </div></section>
 
@@ -260,7 +344,8 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:.95rem;display:flex;just
   </form>`}
 </div></section>
 
-<div class="wrap"><footer><span>${inline(brand.icon, 'foot-ico', '')} Spaarstempel, gemaakt in Amsterdam</span><a href="/eigenaar">Inloggen voor zaken</a></footer></div>
+<div class="wrap"><nav class="for" aria-label="Voor wie"><b>Spaarstempel voor:</b> ${Object.entries(NICHES).map(([slug, x]) => `<a href="/${slug}">${esc(x.title.replace(/^Digitale (stempelkaart|spaarkaart) voor /, ''))}</a>`).join(' ')}</nav>
+<footer><span>${inline(brand.icon, 'foot-ico', '')} Spaarstempel, gemaakt in Amsterdam</span><span><a href="mailto:spaarstempel@gmail.com">spaarstempel@gmail.com</a> · <a href="/eigenaar">Inloggen voor zaken</a></span></footer></div>
 </body></html>`;
 }
-module.exports = { salesPage };
+module.exports = { salesPage, NICHES };

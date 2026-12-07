@@ -13,6 +13,7 @@ const ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || '').trim();
 const SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const SECURE = PUBLIC_URL.startsWith('https://');
 const DAY = 86400e3;
+const OG_PNG = require('node:fs').readFileSync(require('node:path').join(__dirname, 'og.png'));
 const APP_ICON_PNG = require('node:fs').readFileSync(require('node:path').join(__dirname, 'app-icon.png'));
 
 /* ---------- helpers ---------- */
@@ -204,8 +205,15 @@ async function handle(req, res) {
     const brand = require('./brand');
     return send(res, 200, { '/favicon.svg': brand.icon, '/logo.svg': brand.logo, '/logo-wit.svg': brand.white }[p], { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' });
   }
+  if (p === '/og.png') return send(res, 200, OG_PNG, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' });
+  if (p === '/robots.txt') return send(res, 200, `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /eigenaar\nDisallow: /s/\nDisallow: /b/\nDisallow: /apple/\n\nSitemap: ${PUBLIC_URL}/sitemap.xml\n`, { 'content-type': 'text/plain; charset=utf-8' });
+  if (p === '/sitemap.xml') {
+    const urls = ['', ...Object.keys(require('./sales').NICHES)].map((x) => `<url><loc>${PUBLIC_URL}/${x}</loc><changefreq>monthly</changefreq><priority>${x ? '0.8' : '1.0'}</priority></url>`).join('');
+    return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`, { 'content-type': 'application/xml; charset=utf-8' });
+  }
+  if (require('./sales').NICHES[p.slice(1)]) return send(res, 200, pages.salesPage({ niche: p.slice(1), verify: process.env.GOOGLE_SITE_VERIFICATION, demo: db.getBusiness('demo') || db.getBusiness('freds-koffie'), publicUrl: PUBLIC_URL }));
   if (p === '/app-icon.png' || p === '/favicon.ico') return send(res, 200, APP_ICON_PNG, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' });
-  if (p === '/') return send(res, 200, pages.salesPage({ sent: url.searchParams.has('bedankt'), demo: db.getBusiness('demo') || db.getBusiness('freds-koffie'), publicUrl: PUBLIC_URL }));
+  if (p === '/') return send(res, 200, pages.salesPage({ sent: url.searchParams.has('bedankt'), verify: process.env.GOOGLE_SITE_VERIFICATION, demo: db.getBusiness('demo') || db.getBusiness('freds-koffie'), publicUrl: PUBLIC_URL }));
   if (p === '/aanvraag' && req.method === 'POST') {
     const key = 'lead|' + ipOf(req);
     if (tooMany(key)) return redirect(res, '/?bedankt=1#contact');
@@ -294,7 +302,21 @@ async function handle(req, res) {
     const admin = isAdmin(req), mine = ownerBiz(req);
     if (!biz || !(admin || (mine && mine.id === biz.id))) return redirect(res, '/eigenaar');
     if (parts.length === 2) {
-      return send(res, 200, pages.ownerDashboard(biz, { stats: db.stats(biz.id, biz.settings.stampsForReward), days: db.daily(biz.id), recent: db.recentActivity(biz.id), publicUrl: PUBLIC_URL, isAdmin: admin, status: status() }));
+      return send(res, 200, pages.ownerDashboard(biz, { msg: url.searchParams.get('msg'), stats: db.stats(biz.id, biz.settings.stampsForReward), days: db.daily(biz.id), recent: db.recentActivity(biz.id), publicUrl: PUBLIC_URL, isAdmin: admin, status: status() }));
+    }
+    if (parts[2] === 'actie' && req.method === 'POST') {
+      const f = await form(req);
+      const text = String(f.text || '').trim().slice(0, 120);
+      const last = biz.settings.news && biz.settings.news.at;
+      const back = (m) => redirect(res, `/eigenaar/${biz.slug}?msg=${encodeURIComponent(m)}#actie`);
+      if (!text) return back('Typ eerst een bericht.');
+      if (last && Date.now() - last < 20 * 3600e3 && !admin) return back('Je kunt één actie per dag versturen. Probeer het morgen opnieuw.');
+      const fresh = db.updateBusiness(biz.id, { settings: { ...biz.settings, news: { text, at: Date.now() } } });
+      db.touchAllCards(fresh.id);
+      apple.pushUpdate(db.pushTokensForBusiness(fresh.id), (tok) => db.removePushToken(tok)).catch((e) => console.warn('push', e.message));
+      google.sendNews(fresh, text);
+      console.log(`Actie ${fresh.slug}: ${text}`);
+      return back('Verstuurd! Je klanten krijgen het bericht binnen een paar minuten op hun telefoon.');
     }
     if (parts[2] === 'bordje') return send(res, 200, pages.counterSign(biz, PUBLIC_URL));
     if (parts[2] === 'uitleg') return send(res, 200, pages.staffSheet(biz, PUBLIC_URL));
