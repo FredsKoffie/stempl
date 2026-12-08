@@ -240,7 +240,7 @@ ${flashHtml('err', error)}
 </form>`);
 }
 
-function adminHome({ leads = [], rows, status, backups, flash, publicUrl }) {
+function adminHome({ visits, leads = [], rows, status, backups, flash, publicUrl }) {
   const exp = status.appleExpires;
   const daysLeft = exp ? Math.floor((exp - Date.now()) / 86400e3) : null;
   return layout('Spaarstempel admin', `
@@ -255,6 +255,15 @@ ${rows.length ? rows.map(({ biz, stats }) => `<tr>
 <td>${stats.cards}</td><td>${stats.stampsWeek}</td><td>${fmt(stats.lastStamp)}</td><td><code>${esc(biz.owner_code)}</code></td>
 <td><a href="/eigenaar/${biz.slug}">Dashboard</a> · <a href="/admin/b/${biz.slug}">Bewerken</a> · <a href="/b/${biz.slug}" target="_blank">Klantpagina</a> · <a href="/b/${biz.slug}/staff" target="_blank">Barista</a> · <a href="/eigenaar/${biz.slug}/bordje">QR-bordje</a></td></tr>`).join('') : '<tr><td colspan="6">Nog geen zaken. Maak je eerste zaak aan.</td></tr>'}
 </tbody></table>
+${visits ? `<h2>Bezoekers website</h2>
+<p class="small">Unieke bezoekers zonder cookies; bots en jouw eigen bezoeken als admin tellen niet mee. Laatste 30 dagen: <b>${visits.total30}</b>.</p>
+<table><thead><tr><th>Dag</th><th>Bezoekers</th><th>Paginaweergaven</th></tr></thead><tbody>
+${visits.perDay.length ? visits.perDay.map((r) => `<tr><td>${esc(r.day)}</td><td>${r.visitors}</td><td>${r.views}</td></tr>`).join('') : '<tr><td colspan="3">Nog geen bezoekers geteld.</td></tr>'}
+</tbody></table>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px">
+<div><h3>Pagina's (30 dagen)</h3><ul class="list">${visits.pages.map((r) => `<li><span>${esc(r.path === '/' ? 'Homepage' : r.path)}</span><span>${r.visitors}</span></li>`).join('') || '<li>Nog niets.</li>'}</ul></div>
+<div><h3>Waar ze vandaan komen (30 dagen)</h3><ul class="list">${visits.sources.map((r) => `<li><span>${esc(r.source)}</span><span>${r.visitors}</span></li>`).join('') || '<li>Nog niets.</li>'}</ul></div>
+</div>` : ''}
 <h2>Aanvragen via de website</h2>
 <ul class="list">${leads.length ? leads.map((l) => `<li><span><b style="color:var(--fg)">${esc(l.business || l.name || 'Onbekend')}</b>${l.name && l.business ? ` · ${esc(l.name)}` : ''}<br>${esc(l.contact)}${l.message ? `<br><span class="small">${esc(l.message)}</span>` : ''}</span><span>${fmt(l.at)}</span></li>`).join('') : '<li>Nog geen aanvragen.</li>'}</ul>
 <h2>Systeem</h2>

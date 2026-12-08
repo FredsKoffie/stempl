@@ -56,6 +56,30 @@ function checkToken(token, kind, key) {
   const good = hmac(`${kind}|${id}|${exp}|${key}`);
   return sig.length === good.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good)) ? id : null;
 }
+const BOT_RE = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|curl|wget|python|node-fetch|headless|lighthouse|render|monitor|uptime|scan/i;
+const VISIT_SALT = require('node:crypto').randomBytes(16).toString('hex');
+function countVisit(req, url, p) {
+  try {
+    const ua = String(req.headers['user-agent'] || '');
+    if (!ua || BOT_RE.test(ua) || isAdmin(req) || req.headers.purpose === 'prefetch') return;
+    const day = new Date().toISOString().slice(0, 10);
+    const visitor = require('node:crypto').createHash('sha256').update(`${VISIT_SALT}|${day}|${ipOf(req)}|${ua}`).digest('hex').slice(0, 16);
+    let source = 'Direct of e-mail';
+    const tag = url.searchParams.get('bron') || url.searchParams.get('utm_source');
+    const ref = String(req.headers.referer || '');
+    if (tag) source = 'Link: ' + tag.slice(0, 30);
+    else if (ref) {
+      let host = '';
+      try { host = new URL(ref).hostname.replace(/^www\./, ''); } catch (e) {}
+      if (/spaarstempel\.nl|onrender\.com/.test(host)) return; // clicks within the site are not new visits
+      if (/google\./.test(host)) source = 'Google';
+      else if (/bing\.|duckduckgo|ecosia|yahoo/.test(host)) source = 'Andere zoekmachine';
+      else if (/mail\.|outlook|live\.com/.test(host)) source = 'E-mail';
+      else if (host) source = host;
+    }
+    db.addVisit(day, p, source, visitor);
+  } catch (e) { console.warn('visit', e.message); }
+}
 const isAdmin = (req) => !!ADMIN_PASSWORD && checkToken(cookies(req).ad, 'admin', ADMIN_PASSWORD) === 'admin';
 const isStaff = (req, biz) => isAdmin(req) || checkToken(cookies(req)[`st${biz.id}`], 'staff', biz.pin_hash) === String(biz.id);
 function ownerBiz(req) {
@@ -211,6 +235,7 @@ async function handle(req, res) {
     const urls = ['', ...Object.keys(require('./sales').NICHES)].map((x) => `<url><loc>${PUBLIC_URL}/${x}</loc><changefreq>monthly</changefreq><priority>${x ? '0.8' : '1.0'}</priority></url>`).join('');
     return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`, { 'content-type': 'application/xml; charset=utf-8' });
   }
+  if (req.method === 'GET' && (p === '/' || require('./sales').NICHES[p.slice(1)])) countVisit(req, url, p);
   if (require('./sales').NICHES[p.slice(1)]) return send(res, 200, pages.salesPage({ niche: p.slice(1), verify: process.env.GOOGLE_SITE_VERIFICATION, demo: db.getBusiness('demo') || db.getBusiness('freds-koffie'), publicUrl: PUBLIC_URL }));
   if (p === '/app-icon.png' || p === '/favicon.ico') return send(res, 200, APP_ICON_PNG, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' });
   if (p === '/') return send(res, 200, pages.salesPage({ sent: url.searchParams.has('bedankt'), verify: process.env.GOOGLE_SITE_VERIFICATION, demo: db.getBusiness('demo') || db.getBusiness('freds-koffie'), publicUrl: PUBLIC_URL }));
@@ -254,7 +279,7 @@ async function handle(req, res) {
 
     if (p === '/admin') {
       const rows = db.allBusinesses().map((biz) => ({ biz, stats: db.stats(biz.id, biz.settings.stampsForReward) }));
-      return send(res, 200, pages.adminHome({ leads: db.allLeads(), rows, backups: db.listBackups(), flash: url.searchParams.get('ok'), publicUrl: PUBLIC_URL, status: { ...status(), appleExpires: apple.certExpires() } }));
+      return send(res, 200, pages.adminHome({ visits: db.visitStats(), leads: db.allLeads(), rows, backups: db.listBackups(), flash: url.searchParams.get('ok'), publicUrl: PUBLIC_URL, status: { ...status(), appleExpires: apple.certExpires() } }));
     }
     if (p === '/admin/nieuw') return send(res, 200, pages.adminBizForm(null));
     if (p === '/admin/opslaan' && req.method === 'POST') return saveBusiness(req, res);

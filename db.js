@@ -57,6 +57,14 @@ db.exec(`
     name TEXT, business TEXT, contact TEXT, message TEXT,
     at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS visits (
+    day TEXT NOT NULL,
+    path TEXT NOT NULL,
+    source TEXT NOT NULL,
+    visitor TEXT NOT NULL,
+    at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS visits_day ON visits(day);
   CREATE TABLE IF NOT EXISTS apple_regs (
     device_id TEXT NOT NULL,
     serial TEXT NOT NULL,
@@ -286,7 +294,23 @@ function importCards(bizId, data) {
   return { cards, skipped, events, regs };
 }
 
+// Website visits, counted without cookies: a visitor is a daily-salted hash of IP + browser, so it can't be traced back.
+function addVisit(day, path, source, visitor) {
+  db.prepare('INSERT INTO visits (day, path, source, visitor, at) VALUES (?, ?, ?, ?, ?)').run(day, path, source, visitor, now());
+}
+function visitStats(days = 14) {
+  const since = new Date(Date.now() - (days - 1) * 86400e3).toISOString().slice(0, 10);
+  const since30 = new Date(Date.now() - 29 * 86400e3).toISOString().slice(0, 10);
+  return {
+    perDay: db.prepare('SELECT day, COUNT(DISTINCT visitor) AS visitors, COUNT(*) AS views FROM visits WHERE day >= ? GROUP BY day ORDER BY day DESC').all(since),
+    pages: db.prepare('SELECT path, COUNT(DISTINCT visitor || day) AS visitors FROM visits WHERE day >= ? GROUP BY path ORDER BY visitors DESC LIMIT 10').all(since30),
+    sources: db.prepare('SELECT source, COUNT(DISTINCT visitor || day) AS visitors FROM visits WHERE day >= ? GROUP BY source ORDER BY visitors DESC LIMIT 10').all(since30),
+    total30: (db.prepare('SELECT COUNT(DISTINCT visitor || day) AS n FROM visits WHERE day >= ?').get(since30) || {}).n || 0,
+  };
+}
+
 module.exports = {
+  addVisit, visitStats,
   addLead: (l) => db.prepare('INSERT INTO leads (name, business, contact, message, at) VALUES (?, ?, ?, ?, ?)').run(l.name, l.business, l.contact, l.message, now()),
   allLeads: () => db.prepare('SELECT * FROM leads ORDER BY id DESC LIMIT 100').all(),
   importCards,
