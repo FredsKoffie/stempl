@@ -203,6 +203,7 @@ function bodyNL({ FAQ, sent }) {
   <div class="price">
     <div><h2>Eén prijs, alles geregeld</h2><div class="amount">€${PRICE.month}<small> per maand</small></div>
     <p class="lead" style="margin-top:14px">Plus €${PRICE.setup} eenmalig voor het opzetten. Liever per jaar? Dan betaal je €${PRICE.year}, twee maanden gratis.</p>
+    <p class="offer"><b>Startersaanbod:</b> de eerste 5 zaken betalen €99 in plaats van €${PRICE.setup} opstartkosten.</p>
     <p class="guarantee"><b>30 dagen niet tevreden, geld terug.</b> Je krijgt dan alles terug, ook de opstartkosten.</p>
     <a class="btn solid" href="#contact">Plan een demo</a></div>
     <ul class="checks"><li>We ontwerpen je kaart met je eigen logo, kleuren en beloning</li><li>QR-bordje en uitleg voor je personeel, printklaar</li><li>Onbeperkt klanten en stempels</li><li>Apple Wallet en Google Wallet</li><li>Kassascherm en dashboard met je vaste klanten</li><li>Meldingen in de buurt en acties versturen</li><li>Persoonlijke hulp als er iets is</li><li>Maandelijks opzegbaar</li></ul>
@@ -273,6 +274,7 @@ function bodyEN({ FAQ, sent }) {
   <div class="price">
     <div><h2>One price, everything included</h2><div class="amount">€${PRICE.month}<small> a month</small></div>
     <p class="lead" style="margin-top:14px">Plus a one-off €${PRICE.setup} for setup. Prefer to pay yearly? Then it's €${PRICE.year}, two months free.</p>
+    <p class="offer"><b>Launch offer:</b> the first 5 businesses pay €99 instead of €${PRICE.setup} for setup.</p>
     <p class="guarantee"><b>Not happy within 30 days? Money back.</b> You get everything back, including the setup fee.</p>
     <a class="btn solid" href="#contact">Book a demo</a></div>
     <ul class="checks"><li>We design your card with your own logo, colours and reward</li><li>Print-ready QR sign and instructions for your staff</li><li>Unlimited customers and stamps</li><li>Apple Wallet and Google Wallet</li><li>Till screen and dashboard with your regulars</li><li>Nearby notifications and promotions</li><li>Personal help when you need it</li><li>Cancel monthly</li></ul>
@@ -434,6 +436,8 @@ section{padding:96px 0}
 .price{background:var(--white);border-radius:32px;padding:48px;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
 .amount{font:800 clamp(3.5rem,7vw,5rem) "Bricolage Grotesque",sans-serif;letter-spacing:-.04em;line-height:1}
 .amount small{font:500 1.1rem "Instrument Sans",sans-serif;color:var(--muted);letter-spacing:0}
+.offer{background:#FFF4D6;border-radius:14px;padding:14px 16px;margin:0 0 12px}
+.pill{display:inline-block;background:var(--white);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:600;font-size:.92rem;text-decoration:none;margin-bottom:18px}.pill:hover{border-color:var(--ink)}
 .guarantee{background:var(--paper);border-radius:14px;padding:14px 16px;margin:0 0 22px}
 .checks{list-style:none;padding:0;margin:0}.checks li{padding:8px 0 8px 32px;position:relative}
 .checks li::before{content:"";position:absolute;left:0;top:13px;width:18px;height:18px;border-radius:50%;background:var(--ink);box-shadow:inset 0 0 0 4px var(--white),inset 0 0 0 6px var(--ink)}
@@ -473,6 +477,7 @@ footer{padding:24px 0 60px;color:var(--muted);font-size:.95rem;display:flex;just
 
 <header class="hero">
   <div>
+    <a class="pill" href="#prijs">${t('Startersaanbod: eerste 5 zaken 50% korting op de opstartkosten', 'Launch offer: first 5 businesses get 50% off setup')}</a>
     <h1>${N ? esc(N.h1) : t('Het stempelkaartje, nu in de Wallet van je klant.', 'The stamp card, now in your customer\'s Wallet.')}</h1>
     <p class="lead">${N ? esc(N.lead) + t(' In Apple Wallet of Google Wallet, zonder app.', ' In Apple Wallet or Google Wallet, no app needed.') : t('Je klanten sparen stempels op hun telefoon, in Apple Wallet of Google Wallet. Geen app, geen kwijtgeraakte kaartjes. Jij geeft een stempel met één tik.', 'Your customers collect stamps on their phone, in Apple Wallet or Google Wallet. No app, no lost cards. You give a stamp with one tap.')}</p>
     <div class="cta"><a class="btn solid" href="#contact">${t('Vraag een demo aan', 'Request a demo')}</a>${demoLink ? `<a class="btn line" href="${demoLink}">${t('Probeer de kaart van Fred\'s', 'Try Fred\'s card')}</a>` : ''}</div>

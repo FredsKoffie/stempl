@@ -112,7 +112,7 @@ const GUIDES = [
 <p class="lead">Digitale stempelkaarten zijn er in veel soorten en prijzen: van gratis apps met beperkingen tot dure systemen die aan je kassa gekoppeld zijn. Hier lees je waar de kosten in zitten, waar je op moet letten en wanneer het zichzelf terugbetaalt.</p>
 
 <h2>Wat kost Spaarstempel?</h2>
-<p>Bij Spaarstempel betaal je <b>€${PRICE.month} per maand</b>, plus <b>€${PRICE.setup} eenmalig</b> voor het opzetten. Per jaar betaal je €${PRICE.year}, dat is twee maanden gratis. Daarvoor krijg je alles: de kaart in je eigen stijl, Apple Wallet en Google Wallet, onbeperkt klanten en stempels, het kassascherm, je dashboard, meldingen in de buurt, berichten naar je klanten, het QR-bordje en persoonlijke hulp. Je zegt maandelijks op, en ben je binnen 30 dagen niet tevreden, dan krijg je alles terug, ook de opstartkosten.</p>
+<p>Bij Spaarstempel betaal je <b>€${PRICE.month} per maand</b>, plus <b>€${PRICE.setup} eenmalig</b> voor het opzetten. Per jaar betaal je €${PRICE.year}, dat is twee maanden gratis. Daarvoor krijg je alles: de kaart in je eigen stijl, Apple Wallet en Google Wallet, onbeperkt klanten en stempels, het kassascherm, je dashboard, meldingen in de buurt, berichten naar je klanten, het QR-bordje en persoonlijke hulp. Startersaanbod: de eerste 5 zaken betalen €99 in plaats van €${PRICE.setup} opstartkosten. Je zegt maandelijks op, en ben je binnen 30 dagen niet tevreden, dan krijg je alles terug, ook de opstartkosten.</p>
 
 <h2>Waar je op let bij het vergelijken</h2>
 <ul>
