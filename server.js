@@ -58,15 +58,17 @@ function checkToken(token, kind, key) {
 }
 const BOT_RE = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|curl|wget|python|node-fetch|headless|lighthouse|render|monitor|uptime|scan/i;
 const VISIT_SALT = require('node:crypto').randomBytes(16).toString('hex');
-function countVisit(req, url, p) {
+// Called by a small script on the sales page (POST /tel) once a real browser has shown the page
+// for two seconds or the visitor scrolled or tapped. Link scanners and bots never run it.
+function countVisit(req, p, params, ref) {
   try {
     const ua = String(req.headers['user-agent'] || '');
-    if (!ua || BOT_RE.test(ua) || isAdmin(req) || req.headers.purpose === 'prefetch') return;
+    if (!ua || BOT_RE.test(ua) || isAdmin(req)) return;
     const day = new Date().toISOString().slice(0, 10);
     const visitor = require('node:crypto').createHash('sha256').update(`${VISIT_SALT}|${day}|${ipOf(req)}|${ua}`).digest('hex').slice(0, 16);
     let source = 'Direct of e-mail';
-    const tag = url.searchParams.get('bron') || url.searchParams.get('utm_source');
-    const ref = String(req.headers.referer || '');
+    const tag = params.get('bron') || params.get('utm_source');
+    ref = String(ref || '');
     if (tag) source = 'Link: ' + tag.slice(0, 30);
     else if (ref) {
       let host = '';
@@ -231,23 +233,43 @@ async function handle(req, res) {
   }
   if (p === '/og.png') return send(res, 200, OG_PNG, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' });
   if (p === '/robots.txt') return send(res, 200, `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /eigenaar\nDisallow: /s/\nDisallow: /b/\nDisallow: /apple/\n\nSitemap: ${PUBLIC_URL}/sitemap.xml\n`, { 'content-type': 'text/plain; charset=utf-8' });
+  if (p === '/llms.txt') return send(res, 200, require('./guides').llmsTxt(PUBLIC_URL), { 'content-type': 'text/plain; charset=utf-8' });
   if (p === '/sitemap.xml') {
-    const urls = ['', ...Object.keys(require('./sales').NICHES)].map((x) => `<url><loc>${PUBLIC_URL}/${x}</loc><changefreq>monthly</changefreq><priority>${x ? '0.8' : '1.0'}</priority></url>`).join('');
+    const slugs = ['', ...Object.keys(require('./sales').NICHES)];
+    const urls = [...slugs, ...slugs.map((x) => (x ? 'en/' + x : 'en')), ...require('./guides').GUIDES.map((g) => g.slug)].map((x) => `<url><loc>${PUBLIC_URL}/${x}</loc><changefreq>monthly</changefreq><priority>${x === '' ? '1.0' : x === 'en' ? '0.9' : '0.8'}</priority></url>`).join('');
     return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`, { 'content-type': 'application/xml; charset=utf-8' });
   }
-  if (req.method === 'GET' && (p === '/' || require('./sales').NICHES[p.slice(1)])) countVisit(req, url, p);
-  if (require('./sales').NICHES[p.slice(1)]) return send(res, 200, pages.salesPage({ niche: p.slice(1), verify: process.env.GOOGLE_SITE_VERIFICATION, demo: db.getBusiness('demo') || db.getBusiness('freds-koffie'), publicUrl: PUBLIC_URL }));
+  // Sales pages: / and /<niche> in Dutch, /en and /en/<niche> in English.
+  const salesLang = parts[0] === 'en' ? 'en' : 'nl';
+  const salesSlug = salesLang === 'en' ? parts.slice(1).join('/') : p.slice(1);
+  const isSales = parts.length <= (salesLang === 'en' ? 2 : 1) && (salesSlug === '' || require('./sales').NICHES[salesSlug]);
+  if (req.method === 'GET' && parts.length === 1) {
+    const html = require('./guides').guidePage(parts[0], { publicUrl: PUBLIC_URL, verify: process.env.GOOGLE_SITE_VERIFICATION, demoSlug: (db.getBusiness('demo') || db.getBusiness('freds-koffie') || {}).slug });
+    if (html) return send(res, 200, html);
+  }
+  if (p === '/tel' && req.method === 'POST') {
+    let d = {}; try { d = JSON.parse(await readBody(req, 4096) || '{}'); } catch {}
+    const tp = String(d.p || '').replace(/\/+$/, '') || '/';
+    const tparts = tp.split('/').filter(Boolean);
+    const tl = tparts[0] === 'en' ? 'en' : 'nl', ts = tl === 'en' ? tparts.slice(1).join('/') : tp.slice(1);
+    const ok = (tparts.length <= (tl === 'en' ? 2 : 1) && (ts === '' || require('./sales').NICHES[ts])) || (tparts.length === 1 && require('./guides').GUIDES.some((g) => g.slug === tparts[0]));
+    if (ok) countVisit(req, tp, new URLSearchParams(String(d.q || '').slice(0, 300)), String(d.r || '').slice(0, 500));
+    return send(res, 204, '');
+  }
+  if (isSales && (salesSlug || salesLang === 'en')) return send(res, 200, pages.salesPage({ niche: salesSlug || undefined, lang: salesLang, sent: url.searchParams.has('bedankt'), verify: process.env.GOOGLE_SITE_VERIFICATION, demo: db.getBusiness('demo') || db.getBusiness('freds-koffie'), publicUrl: PUBLIC_URL }));
   if (p === '/app-icon.png' || p === '/favicon.ico') return send(res, 200, APP_ICON_PNG, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' });
   if (p === '/') return send(res, 200, pages.salesPage({ sent: url.searchParams.has('bedankt'), verify: process.env.GOOGLE_SITE_VERIFICATION, demo: db.getBusiness('demo') || db.getBusiness('freds-koffie'), publicUrl: PUBLIC_URL }));
   if (p === '/aanvraag' && req.method === 'POST') {
     const key = 'lead|' + ipOf(req);
     if (tooMany(key)) return redirect(res, '/?bedankt=1#contact');
     const f = await form(req);
-    if (f.website) return redirect(res, '/?bedankt=1#contact');   // hidden field: only bots fill it in
+    const done = f.lang === 'en' ? '/en?bedankt=1#contact' : '/?bedankt=1#contact';
+    if (f.website) return redirect(res, done);   // hidden field: only bots fill it in
     const clip = (v, n) => String(v || '').trim().slice(0, n);
     const lead = { name: clip(f.name, 80), business: clip(f.business, 120), contact: clip(f.contact, 120), message: clip(f.message, 1000) };
+    if (f.lang === 'en') lead.message = ('[EN] ' + lead.message).trim();
     if (lead.contact) { db.addLead(lead); failed(key); console.log('Nieuwe aanvraag:', lead.business || lead.name); }
-    return redirect(res, '/?bedankt=1#contact');
+    return redirect(res, done);
   }
   if (parts[0] === 'apple' && parts[1] === 'v1') return appleService(req, res, parts.slice(2));
 
