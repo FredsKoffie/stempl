@@ -116,6 +116,16 @@ function saveUrl(biz, card, publicUrl) {
   return `https://pay.google.com/gp/v/save/${jwt}`;
 }
 
+// Send an announcement to everyone who has this card (Google shows it and notifies, max a few per day).
+async function sendNews(biz, text) {
+  if (!sa) return false;
+  try {
+    const r = await api('POST', `/loyaltyClass/${classId(biz)}/addMessage`, { message: { header: biz.name, body: text, messageType: 'TEXT_AND_NOTIFY', id: 'news_' + Date.now() } });
+    if (!r.ok) console.warn('Google news', r.status, JSON.stringify(r.body));
+    return r.ok;
+  } catch (e) { console.warn('Google news error', e.message); return false; }
+}
+
 // Update the stamp count on the customer's phone. 404 = customer never saved the card: ignore.
 async function updateCard(biz, card, publicUrl) {
   if (!sa) return;
@@ -126,4 +136,4 @@ async function updateCard(biz, card, publicUrl) {
   } catch (e) { console.warn('Google update error', e.message); }
 }
 
-module.exports = { classStatus: (slug) => classStatus.get(slug) || 'nog niet aangemaakt', init, enabled, status: () => status, ensureClass, saveUrl, updateCard, objectBody, signJwt };
+module.exports = { sendNews, classStatus: (slug) => classStatus.get(slug) || 'nog niet aangemaakt', init, enabled, status: () => status, ensureClass, saveUrl, updateCard, objectBody, signJwt };
